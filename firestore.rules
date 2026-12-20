@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWorkspace(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.schemaVersion is int &&
+             data.schemaVersion >= 1 &&
+             data.schemaVersion <= 10 &&
+             data.payloadJson is string &&
+             data.payloadJson.size() >= 2 &&
+             data.payloadJson.size() <= 900000 &&
+             data.pipelineCount is int &&
+             data.pipelineCount >= 0 &&
+             data.pipelineCount <= 5000 &&
+             data.shortlistCount is int &&
+             data.shortlistCount >= 0 &&
+             data.shortlistCount <= 5000;
+    }
+
+    match /users/{userId}/workspaces/{workspaceId} {
+      allow get: if isOwner(userId) && isValidId(workspaceId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(workspaceId) &&
+                       incoming().keys().hasAll(['userId', 'schemaVersion', 'payloadJson', 'pipelineCount', 'shortlistCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'schemaVersion', 'payloadJson', 'pipelineCount', 'shortlistCount', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidWorkspace(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(workspaceId) &&
+                       isValidWorkspace(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['schemaVersion', 'payloadJson', 'pipelineCount', 'shortlistCount', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(workspaceId);
+    }
+  }
+}

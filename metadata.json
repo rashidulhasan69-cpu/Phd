@@ -1,0 +1,6 @@
+{
+  "name": "PhD Intel",
+  "description": "Global PhD, Research & Immigration Intelligence Platform with live OpenAlex/ORCID lookup, 17-country policy & PR modeling, family financial planner, CV maker, and AI advisor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

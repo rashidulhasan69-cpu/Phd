@@ -1,0 +1,25 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private user-owned synced workspace snapshot for PhD Intel (JSON-encoded sections stored safely as bounded strings with server timestamps).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "schemaVersion": { "type": "integer", "description": "Workspace serialization version." },
+        "payloadJson": { "type": "string", "description": "Serialized workspace backup payload capped under 900KB." },
+        "pipelineCount": { "type": "integer", "description": "Summary count of tracked pipeline items." },
+        "shortlistCount": { "type": "integer", "description": "Summary count of shortlisted professors." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "schemaVersion", "payloadJson", "pipelineCount", "shortlistCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Per-user isolated cloud backup documents for PhD Intel workspaces."
+    }
+  }
+}
